@@ -21,6 +21,10 @@ The query commands with `--format json` write one JSON object followed by a newl
 
 This is the output contract, not a machine-readable JSON Schema file. For command options, see the [CLI reference](usage.md).
 
+## batch
+
+`batch` returns one object with `schema_version: 1`, `command: "batch"`, `root: "."`, and a `queries` array. For each distinct selected path in `(NFC(path), original path)` order, the array contains the complete `outgoing` response followed by the complete `backlinks` response. The last element is one `unresolved` response with the selected `sources`. Each element follows the single-query contracts below, including empty arrays, diagnostics and counts. Only the final query applies `--check-fragments`. See [batch options and exit codes](usage.md#query-several-edited-files).
+
 <a id="outgoing-and-backlinks-required-fields"></a>
 
 ## outgoing and backlinks

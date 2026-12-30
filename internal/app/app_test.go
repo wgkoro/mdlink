@@ -45,7 +45,7 @@ func TestCommandHelp(t *testing.T) {
 		}
 		if arg == "help" {
 			overview = stdout.String()
-			for _, want := range []string{"Usage: mdlink", "outgoing ", "backlinks ", "unresolved ", "version ", "Example: mdlink", "mdlink outgoing --help"} {
+			for _, want := range []string{"Usage: mdlink", "outgoing ", "backlinks ", "unresolved ", "batch ", "version ", "Example: mdlink", "mdlink outgoing --help"} {
 				if !strings.Contains(overview, want) {
 					t.Errorf("missing %q in %q", want, overview)
 				}

@@ -8,6 +8,7 @@ Examples assume `mdlink` is on your PATH; see the [quick start](../README.md#qui
 mdlink outgoing [OPTIONS] TARGET
 mdlink backlinks [OPTIONS] TARGET
 mdlink unresolved [OPTIONS]
+mdlink batch [OPTIONS] PATH...
 mdlink version
 ```
 
@@ -16,6 +17,7 @@ mdlink version
 | `outgoing` | Files linked from one Markdown source |
 | `backlinks` | Markdown sources linking to `TARGET`, which may be an attachment |
 | `unresolved` | Unresolved links from all or selected Markdown sources, grouped by original target text |
+| `batch` | Outgoing links and backlinks per path, plus unresolved links in the selected sources |
 | `version` | Version, source commit, build date, and Go version |
 
 `TARGET` is a root-relative path or a name that resolves to one file. **Place options before `TARGET`.** `unresolved` takes no target.
@@ -26,12 +28,12 @@ mdlink version
 | --- | --- | --- |
 | `--root DIR` | All queries | Markdown directory to scan |
 | `--counts` | All queries | Prefix each text result with its count and a tab |
-| `--format text\|json` | All queries | Output format; default `text`. JSON always includes counts |
+| `--format text\|json` | All queries | Output format; default `text` except for JSON-only `batch`. JSON always includes counts |
 | `--strict` | All queries | Exit 3 on diagnostics; retain results |
 | `--exclude PATH` | All queries | Exclude an exact root-relative file or subtree; repeatable, no globs |
 | `--no-gitignore` | All queries | Disable `.gitignore` rules only |
 | `--follow-symlink PATH` | All queries | Follow this logical symlink path; repeatable |
-| `--check-fragments` | `outgoing`, `unresolved` | Validate supported Wikilink headings and block IDs |
+| `--check-fragments` | `outgoing`, `unresolved`, `batch` | Validate supported Wikilink headings and block IDs |
 | `--source PATH` | `unresolved` | Inspect this exact root-relative `.md` path; repeatable |
 | `--sources0-from FILE` | `unresolved` | Read UTF-8, NUL-delimited source paths; at most once; `-` reads stdin |
 | `--help` | All queries | Show command usage |
@@ -80,6 +82,18 @@ mdlink backlinks --root /path/to/notes --follow-symlink shared Target
 ```
 
 Alternatively, set `MDLINK_FOLLOW_SYMLINKS` to logical paths separated by the OS path-list separator (`:` on macOS/Linux). Any `--follow-symlink` option replaces this list. Following a directory symlink does not permit nested symlinks. See [filesystem safety](limitations.md#filesystem-safety).
+
+## Query several edited files
+
+```sh
+mdlink batch --root /notes --check-fragments --strict A.md B.md
+```
+
+Pass one or more exact root-relative `.md` paths. Duplicate paths are removed and the remaining paths are sorted as for `unresolved --source`. The command builds one catalog and scans each Markdown source once. Fragment validation may read targets separately.
+
+The [JSON response](json-schema-v1.md#batch) includes outgoing links and backlinks for each path, even with no matches. Backlinks cover the entire root. The final unresolved query checks only the selected files and is the only query affected by `--check-fragments`.
+
+Each query includes its own diagnostics. Any diagnostic makes the overall exit code 3 with `--strict`, retaining every result. Otherwise a completed batch exits 0. An invalid or excluded path fails the batch with code 2. An unreadable selected source is fatal (code 1). An unreadable unselected source contributes a diagnostic to each backlinks query. Input and fatal errors produce no JSON, except that a write failure can leave partial output.
 
 ## Select sources for unresolved checks
 

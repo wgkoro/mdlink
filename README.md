@@ -80,6 +80,7 @@ mdlink unresolved --root "$demo" --strict
 | --- | --- |
 | `outgoing [OPTIONS] TARGET` | Files linked from a Markdown file |
 | `backlinks [OPTIONS] TARGET` | Markdown files that reference the target; the target may also be an image or another attachment |
+| `batch [OPTIONS] PATH...` | Outgoing links and backlinks per Markdown path, plus unresolved links in those files, in JSON |
 | `unresolved [OPTIONS]` | Links that cannot be resolved, grouped by their original target text |
 
 `TARGET` is a path relative to the root, or a name that resolves to a single file. **Place options before `TARGET`.**
@@ -146,7 +147,7 @@ Text output sends results to stdout and diagnostics to stderr. JSON output inclu
 | `--exclude PATH` | Exclude a file or directory relative to the root. Repeatable; no glob patterns |
 | `--no-gitignore` | Disable automatic `.gitignore` rules |
 | `--source PATH` | Limit the Markdown sources inspected by `unresolved`. Repeatable |
-| `--check-fragments` | Validate Wikilink headings and block IDs in `outgoing` or `unresolved` |
+| `--check-fragments` | Validate Wikilink headings and block IDs in `outgoing`, `unresolved`, or the unresolved query in `batch` |
 
 Run any command with `--help` for usage information. See the [CLI reference](docs/usage.md) for advanced options, including NUL-delimited source lists and explicitly following symlinks.
 
@@ -180,7 +181,7 @@ mdlink supports the syntax and resolution rules described in [scope and limitati
 
 Each invocation reads the file tree and the content it needs, without maintaining a persistent index. In a local release-settings build of the v0.6.0 code, `backlinks` across 3,437 Markdown files completed with a p50 of 130 ms and p95 of 144 ms. That measurement used an Apple M4 Pro under macOS 27.0 with a warm filesystem ([2026-09-21 measurement report](docs/performance/release-build-2026-09-21.md)).
 
-The [performance guide](docs/performance/README.md) covers all three commands, conditions, and limits.
+The [performance guide](docs/performance/README.md) covers the three single-query commands, conditions, and limits.
 
 - Documents are never modified. Symlinks are skipped and reported by default.
 - Name resolution is case-sensitive and does not use frontmatter aliases. Ambiguous names are reported rather than resolved to an arbitrary file.
