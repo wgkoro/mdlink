@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -30,6 +31,30 @@ func TestInvalidQueryArguments(t *testing.T) {
 				t.Errorf("%v: code/stdout/stderr = %d/%q/%q", args, code, stdout.String(), stderr.String())
 			}
 		}
+	}
+}
+
+func TestTopLevelHelp(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("MDLINK_ROOT", "")
+	for _, arg := range []string{"--help", "-h", "help"} {
+		var stdout, stderr bytes.Buffer
+		if code := Run([]string{arg}, &stdout, &stderr); code != 0 || stderr.Len() != 0 {
+			t.Errorf("%s: code/stdout/stderr = %d/%q/%q", arg, code, stdout.String(), stderr.String())
+			continue
+		}
+		for _, want := range []string{"outgoing", "backlinks", "unresolved", "version", "Example:", "mdlink outgoing --help"} {
+			if !strings.Contains(stdout.String(), want) {
+				t.Errorf("%s: missing %q in %q", arg, want, stdout.String())
+			}
+		}
+	}
+}
+
+func TestHelpWriteFailure(t *testing.T) {
+	var stderr bytes.Buffer
+	if code := Run([]string{"help"}, failingWriter{}, &stderr); code != 1 || stderr.Len() == 0 {
+		t.Fatalf("code/stderr = %d/%q", code, stderr.String())
 	}
 }
 

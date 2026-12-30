@@ -4,6 +4,8 @@ Examples assume `mdlink` is on your PATH; see the [quick start](../README.md#qui
 
 ## Commands
 
+Use `mdlink --help`, `mdlink -h` or `mdlink help` for a command overview, even outside a Markdown root. For query options, run the command with `--help`, for example `mdlink outgoing --help`.
+
 ```text
 mdlink outgoing [OPTIONS] TARGET
 mdlink backlinks [OPTIONS] TARGET
