@@ -201,7 +201,7 @@ Use the CLI reference for commands, the scope and limitations guide for supporte
 - [Release procedure](docs/releasing.md): packaging, publication, and downloaded-asset verification
 - [Performance](docs/performance/README.md): release-build measurements and benchmark commands
 - [Changelog](CHANGELOG.md): changes by version
-- [v1.0.0 release notes](docs/release-notes/v1.0.0.md)
+- [v1.1.0 release notes](docs/release-notes/v1.1.0.md)
 - [Releases](https://github.com/wgkoro/mdlink/releases)
 
 Release archives include the CLI reference, scope and limitations, the JSON schema, current release notes, README, license, and third-party notices. The changelog, build inputs, development/release guides, and performance reports are repository-only references: open those links in the [source repository](https://github.com/wgkoro/mdlink) at the full source commit reported by `mdlink version`. This also applies to repository-only links within the bundled documents.

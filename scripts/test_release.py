@@ -76,12 +76,12 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn(f"name: mdlink-{release.VERSION}-", workflow)
         self.assertIn(f'--archive "$release_parent/upload/mdlink-{release.VERSION}.tar.gz"', workflow)
 
-    def test_v100_release_contract(self):
-        self.assertEqual(release.VERSION, "v1.0.0")
+    def test_v110_release_contract(self):
+        self.assertEqual(release.VERSION, "v1.1.0")
         self.assertEqual(release.DOCUMENTS, (
             "LICENSE", "README.md", "THIRD_PARTY_NOTICES.md", "docs/usage.md",
             "docs/limitations.md", "docs/json-schema-v1.md",
-            "docs/release-notes/v1.0.0.md",
+            "docs/release-notes/v1.1.0.md",
         ))
 
     def test_host_feature_acceptance_rejects_corruption(self):

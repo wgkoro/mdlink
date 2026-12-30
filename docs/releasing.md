@@ -1,6 +1,6 @@
 # Releasing mdlink
 
-This is the maintainer procedure for preparing, publishing, and verifying a release. The current script and workflow are configured for **v1.0.0**, the pending initial public release, which maintains the established CLI behavior. Never replace an existing published tag or asset.
+This is the maintainer procedure for preparing, publishing, and verifying a release. The current script and workflow are configured for **v1.1.0**. Never replace an existing published tag or asset.
 
 ## Prerequisites and source checks
 

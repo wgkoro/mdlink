@@ -1,4 +1,4 @@
-"""Prepare the fixed v1.0.0 release from committed source; never publish."""
+"""Prepare the fixed v1.1.0 release from committed source; never publish."""
 
 import argparse
 from datetime import datetime, timezone
@@ -15,13 +15,13 @@ import sys
 import tarfile
 import tempfile
 
-VERSION = "v1.0.0"
+VERSION = "v1.1.0"
 TARGETS = (("darwin", "arm64"), ("darwin", "amd64"), ("linux", "amd64"), ("linux", "arm64"))
 BINARIES = tuple(f"mdlink-{VERSION}-{system}-{arch}" for system, arch in TARGETS)
 DOCUMENTS = (
     "LICENSE", "README.md", "THIRD_PARTY_NOTICES.md", "docs/usage.md",
     "docs/limitations.md", "docs/json-schema-v1.md",
-    "docs/release-notes/v1.0.0.md",
+    "docs/release-notes/v1.1.0.md",
 )
 ARTIFACT_FILES = BINARIES + DOCUMENTS
 FIXED_GO = {

@@ -9,9 +9,9 @@ This document contains notices for the Go runtime, standard library, and depende
 | Component | Version | Original notice source |
 | --- | --- | --- |
 | Go runtime and standard library | Go 1.27.1 | `LICENSE` and `PATENTS` in the Go 1.27.1 distribution ([Go source](https://go.googlesource.com/go/)) |
-| github.com/bmatcuk/doublestar/v4 | v4.10.0 | `LICENSE` in the module distribution ([doublestar source](https://github.com/bmatcuk/doublestar/tree/v4.10.0)) |
-| github.com/yuin/goldmark | v1.8.6 | `LICENSE` in the module distribution ([goldmark source](https://github.com/yuin/goldmark/tree/v1.8.6)) |
-| golang.org/x/text | v0.41.0 | `LICENSE` and `PATENTS` in the golang.org/x/text v0.41.0 module distribution ([text source](https://go.googlesource.com/text/)) |
+| github.com/bmatcuk/doublestar/v4 | v4.10.7 | `LICENSE` in the module distribution ([doublestar source](https://github.com/bmatcuk/doublestar/tree/v4.10.7)) |
+| github.com/yuin/goldmark | v1.8.8 | `LICENSE` in the module distribution ([goldmark source](https://github.com/yuin/goldmark/tree/v1.8.8)) |
+| golang.org/x/text | v0.45.0 | `LICENSE` and `PATENTS` in the golang.org/x/text v0.45.0 module distribution ([text source](https://go.googlesource.com/text/+/refs/tags/v0.45.0/)) |
 
 The Go and x/text distributions have identical `LICENSE` texts and identical `PATENTS` texts. Each shared text is reproduced once below.
 

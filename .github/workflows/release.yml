@@ -2,7 +2,7 @@ name: Release artifacts
 
 on:
   push:
-    tags: ['v1.0.0']
+    tags: ['v1.1.0']
   workflow_dispatch:
 
 permissions:
@@ -40,11 +40,11 @@ jobs:
           release_parent=$(mktemp -d "$RUNNER_TEMP/mdlink-release.XXXXXX")
           mkdir "$release_parent/upload"
           python3 scripts/release.py --output "$release_parent/artifact" \
-            --archive "$release_parent/upload/mdlink-v1.0.0.tar.gz" \
+            --archive "$release_parent/upload/mdlink-v1.1.0.tar.gz" \
             > "$release_parent/upload/verification-linux-amd64.json"
           printf 'directory=%s\n' "$release_parent/upload" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
-          name: mdlink-v1.0.0-${{ github.sha }}
+          name: mdlink-v1.1.0-${{ github.sha }}
           path: ${{ steps.artifacts.outputs.directory }}
           if-no-files-found: error
