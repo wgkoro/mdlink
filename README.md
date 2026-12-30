@@ -1,21 +1,15 @@
 # mdlink
 
-A read-only CLI for inspecting outgoing links, backlinks, and unresolved references in Markdown files.
-
-- No persistent index
-- No database
-- No daemon
-- No initialization 
-
-Just a single binary that reads your files as they are.
+mdlink is a read-only CLI for exploring Markdown links and Wikilinks. It reads files directly, so you can run it in any Markdown directory without setting up an index, database, or background service.
 
 ```sh
-mdlink outgoing --root . architecture.md   # What this file links to
-mdlink backlinks --root . architecture.md  # What links to this file
-mdlink unresolved --root . --strict        # Check for unresolved links
+mdlink outgoing --root . architecture.md   # What does this file link to?
+mdlink backlinks --root . architecture.md  # Which files link here?
+mdlink unresolved --root . --strict        # Fail CI on link diagnostics
+mdlink batch --root . README.md design.md  # Run all three queries in one scan
 ```
 
-Use mdlink in any Markdown directory. It supports Markdown links and Wikilinks, with no runtime dependency on Git or a network connection. JSON output and exit codes make it easy to use in shell scripts and CI.
+Run `mdlink --help`, `mdlink -h`, or `mdlink help` to list commands, even outside a Markdown directory. Use `mdlink batch --help` for command options.
 
 ## Installation
 
@@ -30,17 +24,20 @@ The release archive includes binaries for all four platforms. `<version>` below 
 | Linux / x86_64 | `mdlink-<version>-linux-amd64` |
 | Linux / ARM64 | `mdlink-<version>-linux-arm64` |
 
-For example, on macOS with Apple Silicon, download the archive into an empty directory and run the following there. Keep only one release archive in this directory so each wildcard matches a single file:
+On macOS with Apple Silicon, download the archive and its matching `.sha256` file into an empty directory. Verify the checksum before extracting the archive.
 
 ```sh
-tar -xzf mdlink-*.tar.gz
-mkdir -p "$HOME/.local/bin"
-install -m 755 mdlink-*-darwin-arm64 "$HOME/.local/bin/mdlink"
+shasum -a 256 -c mdlink-*.tar.gz.sha256 &&
+  tar -xzf mdlink-*.tar.gz &&
+  mkdir -p "$HOME/.local/bin" &&
+  install -m 755 mdlink-*-darwin-arm64 "$HOME/.local/bin/mdlink"
 export PATH="$HOME/.local/bin:$PATH"
 mdlink version
 ```
 
 To keep the command available in future shell sessions, add `$HOME/.local/bin` to your shell's PATH configuration.
+
+The v1.1.0 release includes two verification reports. `verification-local.json` records the published archive hash and macOS arm64 checks. `verification-linux-amd64.json` records the Linux amd64 build and checks. Both list hashes for all four binaries.
 
 ### Build from source
 
@@ -74,49 +71,60 @@ mdlink unresolved --root "$demo" --strict
 
 `--counts` reports link occurrences. A Wikilink and a Markdown link to the same file each count as one occurrence. `<TAB>` represents a tab character.
 
-## Usage
-
-| Command | Result |
-| --- | --- |
-| `outgoing [OPTIONS] TARGET` | Files linked from a Markdown file |
-| `backlinks [OPTIONS] TARGET` | Markdown files that reference the target; the target may also be an image or another attachment |
-| `batch [OPTIONS] PATH...` | Outgoing links and backlinks per Markdown path, plus unresolved links in those files, in JSON |
-| `unresolved [OPTIONS]` | Links that cannot be resolved, grouped by their original target text |
-
-`TARGET` is a path relative to the root, or a name that resolves to a single file. **Place options before `TARGET`.**
-
-### Choose a directory
-
-Use `--root DIR` to select the Markdown directory to scan. Use `--root .` for the current directory.
-
-If you omit `--root`, mdlink uses the `MDLINK_ROOT` environment variable, then falls back to the nearest directory containing `.obsidian/`, searching from the current directory up through its ancestors. If neither is available, the command returns an input error.
-
-### JSON output
-
-Using the files from the quick start:
+### Check several changed files
 
 ```sh
-mdlink outgoing --root "$demo" --format json Alpha.md
+mdlink batch --root "$demo" --check-fragments Alpha.md Beta.md
 ```
 
-```json
-{
-  "schema_version": 1,
-  "command": "outgoing",
-  "root": ".",
-  "target": "Alpha.md",
-  "results": [
-    {
-      "path": "Beta.md",
-      "count": 2
-    }
-  ],
-  "diagnostics": []
-}
+`batch` builds one file catalog and scans Markdown sources once for all requested backlinks. Pass exact root-relative `.md` paths after the options. The command removes duplicate paths and sorts the rest.
 
+The JSON `queries` array contains five responses in this order:
+
+1. Outgoing links from `Alpha.md` and backlinks to `Alpha.md`.
+2. Outgoing links from `Beta.md` and backlinks to `Beta.md`.
+3. Unresolved links in the two selected files.
+
+Each query includes its own results and diagnostics, even when empty. Backlinks include links from **all** scanned files. Only the unresolved query checks fragments, which may require additional reads of target files. See [batch usage](docs/usage.md#query-several-edited-files).
+
+## Usage
+
+Place options before file names. For `outgoing` and `backlinks`, use a root-relative path or a name that identifies one file. A backlink target can also be an image or other attachment.
+
+Choose the directory with `--root DIR`. If omitted, mdlink uses `MDLINK_ROOT`, then searches upward for the nearest directory containing `.obsidian/`. If neither is available, pass `--root .` to scan the current directory.
+
+### Locate a broken link
+
+Add a missing link to the quick start example:
+
+```sh
+printf 'Intro\n猫 [[Missing]]\n' > "$demo/Example.md"
+mdlink unresolved --root "$demo" --source Example.md
 ```
 
-Results have a stable order. JSON output includes occurrence counts and diagnostics. See [JSON schema v1](docs/json-schema-v1.md) for field definitions.
+The command prints `Missing` to stdout and the following diagnostic to stderr:
+
+```text
+unresolved-link: "Example.md" phase=source offset=10 line=2 column=3 raw_target="Missing"
+diagnostics: 1
+```
+
+The first `[` is on line 2, column 3. Lines and columns start at 1, and columns count Unicode code points. The byte offset starts at 0. JSON includes the same positions on link diagnostics and in `unresolved.results[].sources[]`.
+
+### Find what blocks a fragment check
+
+A link to an existing heading can produce `unsupported-fragment` if another heading in the same file contains unsupported syntax. Try this in the temporary directory from the quick start:
+
+```sh
+printf '[[Beta#Known]]\n' > "$demo/Source.md"
+printf '# <em>Alpha</em>\n# Known\n' > "$demo/Beta.md"
+mdlink unresolved --root "$demo" --source Source.md --check-fragments
+```
+
+The diagnostic identifies two locations:
+
+- `line=1 column=1` points to the link in `Source.md`.
+- `target="Beta.md"`, `target_syntax="raw-html"`, and `target_line=1` point to the HTML that prevents heading validation, even though `# Known` appears on line 2.
 
 ### Check unresolved links in CI
 
@@ -135,23 +143,7 @@ mdlink unresolved --root docs --strict --format json
 | 2 | Input error, such as an invalid argument, root, or target |
 | 3 | Diagnostics were reported with `--strict`; results are still returned |
 
-Text output sends results to stdout and diagnostics to stderr. JSON output includes diagnostics in the `diagnostics` field. See the [output contract](docs/json-schema-v1.md) for details.
-
-## Common options
-
-| Option | Purpose |
-| --- | --- |
-| `--counts` | Include link occurrence counts in text output |
-| `--format json` | Return JSON for use in scripts |
-| `--strict` | Exit with code 3 if any diagnostics are reported |
-| `--exclude PATH` | Exclude a file or directory relative to the root. Repeatable; no glob patterns |
-| `--no-gitignore` | Disable automatic `.gitignore` rules |
-| `--source PATH` | Limit the Markdown sources inspected by `unresolved`. Repeatable |
-| `--check-fragments` | Validate Wikilink headings and block IDs in `outgoing`, `unresolved`, or the unresolved query in `batch` |
-
-Run any command with `--help` for usage information. See the [CLI reference](docs/usage.md) for advanced options, including NUL-delimited source lists and explicitly following symlinks.
-
-<a id="mdlinkignore-による追加除外"></a>
+For single queries, `--format json` includes counts and diagnostics in one response. `batch` always returns JSON. See the [JSON contract](docs/json-schema-v1.md) for field definitions and the [CLI reference](docs/usage.md) for options and source selection.
 
 ## Exclude files with .mdlinkignore
 
@@ -177,22 +169,12 @@ Excluded files are also removed from link resolution candidates, so links to the
 
 mdlink supports the syntax and resolution rules described in [scope and limitations](docs/limitations.md). It does not implement all CommonMark syntax or validate Markdown `#anchor` targets.
 
-## Performance and limitations
+## Limitations
 
-Each invocation reads the file tree and the content it needs, without maintaining a persistent index. In a local release-settings build of the v0.6.0 code, `backlinks` across 3,437 Markdown files completed with a p50 of 130 ms and p95 of 144 ms. That measurement used an Apple M4 Pro under macOS 27.0 with a warm filesystem ([2026-09-21 measurement report](docs/performance/release-build-2026-09-21.md)).
-
-The [performance guide](docs/performance/README.md) covers the three single-query commands, conditions, and limits.
-
-- Documents are never modified. Symlinks are skipped and reported by default.
-- Name resolution is case-sensitive and does not use frontmatter aliases. Ambiguous names are reported rather than resolved to an arbitrary file.
-- A link is unresolved when no file matches it under the selected root after applying exclusions. This does not necessarily mean the file is absent from disk.
-- Zero unresolved links do not guarantee a complete scan if other diagnostics, such as read failures, were reported.
-
-<a id="配布物の準備"></a>
+- Symlinks are skipped and reported by default. Check diagnostics before treating an empty result as a complete scan.
+- File names are case-sensitive. mdlink reports ambiguous names and does not resolve frontmatter aliases.
 
 ## Documentation
-
-Use the CLI reference for commands, the scope and limitations guide for supported behavior, and the JSON schema for scripting.
 
 - [CLI reference](docs/usage.md): all options, source selection, output, and fragment validation
 - [Scope and limitations](docs/limitations.md)
@@ -204,9 +186,7 @@ Use the CLI reference for commands, the scope and limitations guide for supporte
 - [v1.1.0 release notes](docs/release-notes/v1.1.0.md)
 - [Releases](https://github.com/wgkoro/mdlink/releases)
 
-Release archives include the CLI reference, scope and limitations, the JSON schema, current release notes, README, license, and third-party notices. The changelog, build inputs, development/release guides, and performance reports are repository-only references: open those links in the [source repository](https://github.com/wgkoro/mdlink) at the full source commit reported by `mdlink version`. This also applies to repository-only links within the bundled documents.
-
-Releases prepared with the current procedure attach a public verification JSON report alongside the archive and its external checksum. These reports identify the source commit, build settings, hashes, and executed acceptance host. Verification recorded after the build is separate from the source commit; see the [release procedure](docs/releasing.md).
+If you are reading the bundled README, open repository-only links such as the changelog and development guides in the [source repository](https://github.com/wgkoro/mdlink) at the commit shown by `mdlink version`.
 
 ## License
 
