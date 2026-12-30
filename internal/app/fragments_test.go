@@ -73,3 +73,28 @@ func TestFragmentHelpLimit(t *testing.T) {
 		t.Fatal(code, out.String(), errOut.String())
 	}
 }
+
+func TestUnsupportedTargetSyntax(t *testing.T) {
+	dir := fixture(t, map[string]string{"Source.md": "\n[[Target#Known]] [[Target#^id]] [[Target#A#B]]", "Target.md": "# <em>Alpha</em>\n# Known\n\nText ^id\n"})
+	t.Setenv("MDLINK_FOLLOW_SYMLINKS", "")
+	args := []string{"unresolved", "--root", dir, "--source", "Source.md", "--check-fragments", "--strict"}
+	var out, stderr bytes.Buffer
+	if code := Run(append(args, "--format", "json"), &out, &stderr); code != 3 || stderr.Len() != 0 {
+		t.Fatal(code, &stderr)
+	}
+	var got struct{ Diagnostics []map[string]any }
+	if json.Unmarshal(out.Bytes(), &got) != nil || len(got.Diagnostics) != 2 {
+		t.Fatal(&out)
+	}
+	d := got.Diagnostics[0]
+	if d["code"] != "unsupported-fragment" || d["reason"] != "target-syntax" || d["offset"] != float64(1) || d["line"] != float64(2) || d["target_syntax"] != "raw-html" || d["target_line"] != float64(1) {
+		t.Fatal(d)
+	}
+	if other := got.Diagnostics[1]; other["reason"] != "syntax" || other["target_line"] != nil || other["target_syntax"] != nil {
+		t.Fatal(other)
+	}
+	out.Reset()
+	if code := Run(args, &out, &stderr); code != 3 || !strings.Contains(stderr.String(), `target_syntax="raw-html" target_line=1`) {
+		t.Fatal(code, &stderr)
+	}
+}

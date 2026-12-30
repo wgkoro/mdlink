@@ -12,10 +12,12 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
-// FragmentIndex owns only keys, not the parsed document or source body.
+// FragmentIndex does not retain the parsed document or source body.
 type FragmentIndex struct {
-	headings, blocks                 map[string]int
-	unsupported, unsupportedHeadings bool
+	headings, blocks map[string]int
+	unsupported      bool
+	Syntax           string
+	Line             int
 }
 
 func BuildFragments(content []byte) FragmentIndex {
@@ -26,13 +28,15 @@ func BuildFragments(content []byte) FragmentIndex {
 	}
 	if !maskFrontmatter(body) {
 		index.unsupported = true
+		index.Syntax, index.Line = "unclosed-frontmatter", 1
 		return index
 	}
 	code, ambiguous := fragmentStructureRanges(body)
 	mask := fragmentMask{body: body, code: code, ambiguous: ambiguous}
 	scan("", body, false, &mask)
-	if mask.unsupported {
+	if mask.conflictLine != 0 {
 		index.unsupported = true
+		index.Syntax, index.Line = "comment-overlap", mask.conflictLine
 		return index
 	}
 	document := goldmark.DefaultParser().Parse(text.NewReader(body))
@@ -42,9 +46,13 @@ func BuildFragments(content []byte) FragmentIndex {
 		}
 		switch node.(type) {
 		case *ast.Heading:
-			key, valid := headingKey(node, body)
-			if !valid {
-				index.unsupportedHeadings = true
+			if index.Syntax != "" {
+				return ast.WalkSkipChildren, nil
+			}
+			key, syntax, offset := headingKey(node, body)
+			if syntax != "" {
+				index.Syntax = syntax
+				index.Line = bytes.Count(body[:offset], []byte("\n")) + 1
 			} else if key != "" {
 				index.headings[key]++
 			}
@@ -81,7 +89,7 @@ func (index FragmentIndex) Match(fragment string) string {
 	if fragment[1] == '^' {
 		count = index.blocks[fragment[2:]]
 	} else {
-		if index.unsupportedHeadings {
+		if index.Syntax != "" {
 			return "unsupported-fragment"
 		}
 		count = index.headings[norm.NFC.String(fragment[1:])]
@@ -95,9 +103,29 @@ func (index FragmentIndex) Match(fragment string) string {
 	return ""
 }
 
-func headingKey(heading ast.Node, body []byte) (string, bool) {
+func headingKey(heading ast.Node, body []byte) (string, string, int) {
 	var key strings.Builder
-	valid := true
+	syntax := ""
+	offset := 0
+	if heading.Lines().Len() > 0 {
+		offset = heading.Lines().At(0).Start
+	}
+	writeText := func(value []byte) {
+		key.Write(value)
+		for i, c := range value {
+			switch {
+			case c == '\\':
+				syntax = "escape"
+			case c == '&':
+				syntax = "ampersand"
+			case c == '[' && i+1 < len(value) && value[i+1] == '[':
+				syntax = "wikilink"
+			default:
+				continue
+			}
+			return
+		}
+	}
 	_ = ast.Walk(heading, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
 			return ast.WalkContinue, nil
@@ -111,26 +139,32 @@ func headingKey(heading ast.Node, body []byte) (string, bool) {
 			}
 			return ast.WalkSkipChildren, nil
 		case *ast.Text:
-			value := node.Value(body)
-			if bytes.ContainsAny(value, "\\&") || bytes.Contains(value, []byte("[[")) {
-				valid = false
+			writeText(node.Value(body))
+			if syntax != "" {
+				offset = node.Segment.Start
 			}
-			key.Write(value)
 			if node.SoftLineBreak() || node.HardLineBreak() {
 				key.WriteByte(' ')
 			}
 		case *ast.String:
-			if bytes.ContainsAny(node.Value, "\\&") || bytes.Contains(node.Value, []byte("[[")) {
-				valid = false
-			}
-			key.Write(node.Value)
+			writeText(node.Value)
+		case *ast.RawHTML:
+			syntax = "raw-html"
+			offset = node.Segments.At(0).Start
+		case *ast.AutoLink:
+			syntax = "autolink"
 		default:
-			valid = false
-			return ast.WalkSkipChildren, nil
+			syntax = "unsupported-inline"
+		}
+		if syntax != "" {
+			return ast.WalkStop, nil
 		}
 		return ast.WalkContinue, nil
 	})
-	return norm.NFC.String(strings.Trim(key.String(), " \t")), valid && !strings.Contains(key.String(), "[[")
+	if syntax == "" && strings.Contains(key.String(), "[[") {
+		syntax = "wikilink"
+	}
+	return norm.NFC.String(strings.Trim(key.String(), " \t")), syntax, offset
 }
 
 func blockID(node ast.Node, body []byte) string {
@@ -217,7 +251,7 @@ type fragmentMask struct {
 	ambiguous     []fragmentRange
 	ambiguousNext int
 	next          int
-	unsupported   bool
+	conflictLine  int
 }
 
 func (mask *fragmentMask) codeEnd(cursor int) int {
@@ -236,7 +270,9 @@ func (mask *fragmentMask) comment(start, end int) bool {
 	}
 	for i := mask.ambiguousNext; i < len(mask.ambiguous) && mask.ambiguous[i].start < end; i++ {
 		if mask.ambiguous[i].end > end {
-			mask.unsupported = true
+			if mask.body != nil {
+				mask.conflictLine = bytes.Count(mask.body[:start], []byte("\n")) + 1
+			}
 			return false
 		}
 	}

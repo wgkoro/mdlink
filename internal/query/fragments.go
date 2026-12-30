@@ -66,6 +66,7 @@ func (checker *fragmentChecker) check(raw markdown.RawLink, target root.File) *d
 	}
 	if item.Code == "unsupported-fragment" {
 		item.Reason = "target-syntax"
+		item.TargetSyntax, item.TargetLine = cached.index.Syntax, cached.index.Line
 	}
 	return &item
 }

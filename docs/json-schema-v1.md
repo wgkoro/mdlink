@@ -118,6 +118,8 @@ When `--source` or `--sources0-from` is used, the optional top-level `sources` f
 | `raw_link` | string | Fragment diagnostics only; complete link syntax at the use site |
 | `fragment` | string | Fragment diagnostics only; original fragment including `#` |
 | `target` | string | Fragment diagnostics only; resolved logical target path |
+| `target_syntax` | string | First blocking construct for `target-syntax` only. Values include `raw-html`, `escape`, `ampersand`, `wikilink`, `autolink`, `unsupported-inline`, `unclosed-frontmatter`, and `comment-overlap`. |
+| `target_line` | integer | One-based line in the target for that construct. Falls back to the start of the heading when the inline position is unavailable. A different heading can prevent checking the requested heading. |
 | `reason` | string | `unsupported-fragment`: `syntax`, `target-format`, or `target-syntax`; `unverifiable-fragment`: reader code or `invalid-encoding`; omitted for missing/ambiguous fragments |
 
 Offsets count bytes, not characters. Embeds and images point to `!`; reference links point to `[` at the use site. `raw_target` excludes aliases and subpaths and is not the complete link syntax. Reference targets and fragments come from their definitions, while `raw_link` is the usage, such as `[text][id]`. Traversal and source-read diagnostics have no `offset`, `line`, `column`, or `raw_target`.

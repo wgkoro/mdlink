@@ -75,6 +75,9 @@ func Diagnostics(stderr io.Writer, items []diagnostic.Diagnostic) error {
 				line += fmt.Sprintf(" %s=%q", field.name, field.value)
 			}
 		}
+		if item.TargetSyntax != "" {
+			line += fmt.Sprintf(" target_syntax=%q target_line=%d", item.TargetSyntax, item.TargetLine)
+		}
 		if len(item.Candidates) > 0 {
 			line += fmt.Sprintf(" candidates=%q", item.Candidates)
 		}
