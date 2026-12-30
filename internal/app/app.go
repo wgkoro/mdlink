@@ -25,13 +25,35 @@ var (
 	BuildDate = "unknown"
 )
 
+const overview = `Usage: mdlink COMMAND [OPTIONS]
+
+Commands:
+  outgoing TARGET   List files linked from a Markdown source
+  backlinks TARGET  List Markdown sources linking to a file
+  unresolved        List links that cannot be resolved
+  version           Show version and build information
+
+Example: mdlink outgoing Notes.md
+For command options, run mdlink outgoing --help.
+`
+
 func Run(args []string, stdout, stderr io.Writer) int { return run(args, os.Stdin, stdout, stderr) }
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		return fail(stderr, 2, "command required")
 	}
-	if args[0] == "version" {
+	switch args[0] {
+	case "help", "-h", "--help":
+		if len(args) != 1 {
+			return fail(stderr, 2, "help takes no arguments")
+		}
+		if _, err := io.WriteString(stdout, overview); err != nil {
+			fmt.Fprintln(stderr, "write help:", err)
+			return 1
+		}
+		return 0
+	case "version":
 		if len(args) != 1 {
 			return fail(stderr, 2, "version takes no arguments")
 		}
