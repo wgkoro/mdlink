@@ -31,6 +31,24 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		return fail(stderr, 2, "command required")
 	}
+	if args[0] == "help" || args[0] == "--help" || args[0] == "-h" {
+		if len(args) != 1 {
+			return fail(stderr, 2, "help takes no arguments")
+		}
+		if _, err := io.WriteString(stdout, `Usage: mdlink COMMAND [OPTIONS]
+
+  outgoing    List files linked from a Markdown file.
+  backlinks   List Markdown files linking to a target.
+  unresolved  List unresolved link targets.
+  version     Show version and build information.
+
+Example: mdlink outgoing --root . Note.md
+For command help, run mdlink outgoing --help.
+`); err != nil {
+			return fail(stderr, 1, "cannot write usage")
+		}
+		return 0
+	}
 	if args[0] == "version" {
 		if len(args) != 1 {
 			return fail(stderr, 2, "version takes no arguments")

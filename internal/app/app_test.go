@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -30,6 +31,39 @@ func TestInvalidQueryArguments(t *testing.T) {
 				t.Errorf("%v: code/stdout/stderr = %d/%q/%q", args, code, stdout.String(), stderr.String())
 			}
 		}
+	}
+}
+
+func TestCommandHelp(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("MDLINK_ROOT", "")
+	var overview string
+	for _, arg := range []string{"help", "--help", "-h"} {
+		var stdout, stderr bytes.Buffer
+		if code := Run([]string{arg}, &stdout, &stderr); code != 0 || stderr.Len() != 0 {
+			t.Fatalf("%s: code/stderr = %d/%q", arg, code, stderr.String())
+		}
+		if arg == "help" {
+			overview = stdout.String()
+			for _, want := range []string{"Usage: mdlink", "outgoing ", "backlinks ", "unresolved ", "version ", "Example: mdlink", "mdlink outgoing --help"} {
+				if !strings.Contains(overview, want) {
+					t.Errorf("missing %q in %q", want, overview)
+				}
+			}
+		} else if stdout.String() != overview {
+			t.Errorf("%s: stdout = %q, want %q", arg, stdout.String(), overview)
+		}
+		stdout.Reset()
+		if code := Run([]string{arg, "extra"}, &stdout, &stderr); code != 2 || stdout.Len() != 0 || stderr.Len() == 0 {
+			t.Errorf("%s extra: code/stdout/stderr = %d/%q/%q", arg, code, stdout.String(), stderr.String())
+		}
+	}
+}
+
+func TestCommandHelpWriteFailure(t *testing.T) {
+	var stderr bytes.Buffer
+	if code := Run([]string{"help"}, failingWriter{}, &stderr); code != 1 || stderr.Len() == 0 {
+		t.Fatalf("code/stderr = %d/%q", code, stderr.String())
 	}
 }
 
