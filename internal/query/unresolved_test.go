@@ -25,7 +25,7 @@ func TestUnresolvedOccurrencesAndDiagnostics(t *testing.T) {
 	if !reflect.DeepEqual(targets, wantTargets) || len(diagnostics) != 13 {
 		t.Fatalf("results/diagnostics = %+v/%+v", got, diagnostics)
 	}
-	want := []Occurrence{{"a/Source.md", len("日本 ")}, {"a/Source.md", len("日本 [[Missing]] ")}, {"a/Source.md", len("日本 [[Missing]] [[Missing#H|label]] ")}, {"a/Source.md", len("日本 [[Missing]] [[Missing#H|label]] ![[Missing]] ")}, {"b/Source.md", 0}}
+	want := []Occurrence{{"a/Source.md", len("日本 "), 1, 4}, {"a/Source.md", len("日本 [[Missing]] "), 1, 16}, {"a/Source.md", len("日本 [[Missing]] [[Missing#H|label]] "), 1, 36}, {"a/Source.md", len("日本 [[Missing]] [[Missing#H|label]] ![[Missing]] "), 1, 49}, {"b/Source.md", 0, 1, 1}}
 	if !reflect.DeepEqual(got[2].Sources, want) {
 		t.Fatalf("sources = %+v", got[2].Sources)
 	}
@@ -79,7 +79,7 @@ func TestUnresolvedRawIdentityAndSourceOrder(t *testing.T) {
 		t.Fatal(targets)
 	}
 	last := len("[[missing]] [[Missing]] [[Missing.md]] [[M%69ssing]] [[é]] [[e\u0301]] ")
-	want := []Occurrence{{"Z.md", 12}, {"Z.md", last}, {"e\u0301-source.md", 12}, {"e\u0301-source.md", last}, {"é-source.md", 12}, {"é-source.md", last}}
+	want := []Occurrence{{"Z.md", 12, 1, 13}, {"Z.md", last, 1, 67}, {"e\u0301-source.md", 12, 1, 13}, {"e\u0301-source.md", last, 1, 67}, {"é-source.md", 12, 1, 13}, {"é-source.md", last, 1, 67}}
 	if !reflect.DeepEqual(got[1].Sources, want) {
 		t.Fatal(got[1].Sources, want)
 	}

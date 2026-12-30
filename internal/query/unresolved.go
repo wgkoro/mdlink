@@ -14,6 +14,8 @@ import (
 type Occurrence struct {
 	Path   string `json:"path"`
 	Offset int    `json:"offset"`
+	Line   int    `json:"line"`
+	Column int    `json:"column"`
 }
 
 type UnresolvedResult struct {
@@ -27,7 +29,6 @@ func Unresolved(catalog *root.Catalog, sources []*root.File, checkFragments bool
 }
 
 func unresolved(catalog *root.Catalog, sources []*root.File, checkFragments bool, read func(root.File) ([]byte, *diagnostic.Diagnostic)) ([]UnresolvedResult, []diagnostic.Diagnostic) {
-	occurrences := make(map[string][]Occurrence)
 	var diagnostics []diagnostic.Diagnostic
 	if sources == nil {
 		sources = catalog.MarkdownFiles
@@ -47,20 +48,29 @@ func unresolved(catalog *root.Catalog, sources []*root.File, checkFragments bool
 			scan = markdown.ScanWithRaw
 		}
 		checker := fragmentChecker{source: *source, body: body, read: read}
+		var pos sourcePosition
 		for _, raw := range scan(source.LogicalPath, body) {
 			resolved := link.Resolve(catalog, raw)
 			if resolved.Status == link.Resolved {
 				if checkFragments {
 					if item := checker.check(raw, *resolved.Target); item != nil {
-						diagnostics = append(diagnostics, *item)
+						diagnostics = append(diagnostics, pos.locate(body, *item))
 					}
 				}
 				continue
 			}
-			diagnostics = append(diagnostics, linkDiagnostic(raw, resolved))
-			if resolved.Status == link.Unresolved {
-				occurrences[raw.RawTarget] = append(occurrences[raw.RawTarget], Occurrence{Path: source.LogicalPath, Offset: raw.Offset})
-			}
+			diagnostics = append(diagnostics, pos.locate(body, linkDiagnostic(raw, resolved)))
+		}
+	}
+	return unresolvedResults(diagnostics), diagnostics
+}
+
+func unresolvedResults(items []diagnostic.Diagnostic) []UnresolvedResult {
+	occurrences := make(map[string][]Occurrence)
+	for _, item := range items {
+		if item.Code == "unresolved-link" {
+			target := *item.RawTarget
+			occurrences[target] = append(occurrences[target], Occurrence{Path: item.Source, Offset: *item.Offset, Line: item.Line, Column: item.Column})
 		}
 	}
 	results := make([]UnresolvedResult, 0, len(occurrences))
@@ -74,5 +84,5 @@ func unresolved(catalog *root.Catalog, sources []*root.File, checkFragments bool
 		results = append(results, UnresolvedResult{Target: target, Count: len(sources), Sources: sources})
 	}
 	slices.SortFunc(results, func(a, b UnresolvedResult) int { return root.CompareLogicalPaths(a.Target, b.Target) })
-	return results, diagnostics
+	return results
 }

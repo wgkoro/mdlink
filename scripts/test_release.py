@@ -18,9 +18,9 @@ class ReleaseTests(unittest.TestCase):
         expected = {
             "schema_version": 1, "command": "unresolved", "root": ".",
             "results": [{"target": "Missing", "count": 2, "sources": [
-                {"path": "Check.md", "offset": offset} for offset in (0, 12)]}],
+                {"path": "Check.md", "offset": offset, "line": 1, "column": offset + 1} for offset in (0, 12)]}],
             "diagnostics": [{"code": "unresolved-link", "source": "Check.md",
-                             "offset": offset, "raw_target": "Missing"} for offset in (0, 12)],
+                             "offset": offset, "line": 1, "column": offset + 1, "raw_target": "Missing"} for offset in (0, 12)],
         }
         for fault in (None, "sources", "diagnostics", "strict", "stderr"):
             with self.subTest(fault=fault):
@@ -126,7 +126,7 @@ class ReleaseTests(unittest.TestCase):
                     elif gitignore and ((fault == "gitignore-default" and "--no-gitignore" not in args)
                                       or (fault == "gitignore-restore" and "--no-gitignore" in args and "--exclude" not in args)
                                       or (fault == "gitignore-manual" and "--exclude" in args)):
-                        response["results"] = ([{"target": "Keep", "count": 1, "sources": [{"path": "Source.md", "offset": 0}]}]
+                        response["results"] = ([{"target": "Keep", "count": 1, "sources": [{"path": "Source.md", "offset": 0, "line": 1, "column": 1}]}]
                                                if fault == "gitignore-default" else [])
                     elif fault == "sources" and response.get("sources") == ["Source.md"]:
                         response["sources"] = []

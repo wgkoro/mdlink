@@ -49,7 +49,7 @@ func TestOutgoingJSONLogicalRoot(t *testing.T) {
 			want := map[string]any{
 				"schema_version": float64(1), "command": "outgoing", "root": ".", "target": "Source.md",
 				"results":     []any{map[string]any{"path": "docs/Target.md", "count": float64(2)}},
-				"diagnostics": []any{map[string]any{"code": "unresolved-link", "source": "Source.md", "offset": float64(0), "raw_target": "missing"}},
+				"diagnostics": []any{map[string]any{"code": "unresolved-link", "source": "Source.md", "offset": float64(0), "line": float64(1), "column": float64(1), "raw_target": "missing"}},
 			}
 			if !reflect.DeepEqual(got, want) || strings.Contains(stdout.String(), directory) || strings.Contains(stdout.String(), external) {
 				t.Fatalf("response = %s", &stdout)
@@ -80,9 +80,9 @@ func TestOutgoingJSONDiagnostics(t *testing.T) {
 	}
 	want := map[string]map[string]any{
 		"skipped-symlink": {"code": "skipped-symlink", "source": "alias"},
-		"unresolved-link": {"code": "unresolved-link", "source": "Source.md", "offset": float64(0), "raw_target": "missing"},
-		"ambiguous-link":  {"code": "ambiguous-link", "source": "Source.md", "offset": float64(12), "raw_target": "Shared", "candidates": []any{"a/Shared.md", "b/Shared.md"}},
-		"unsafe-path":     {"code": "unsafe-path", "source": "Source.md", "offset": float64(23), "raw_target": "../bad"},
+		"unresolved-link": {"code": "unresolved-link", "source": "Source.md", "offset": float64(0), "line": float64(1), "column": float64(1), "raw_target": "missing"},
+		"ambiguous-link":  {"code": "ambiguous-link", "source": "Source.md", "offset": float64(12), "line": float64(1), "column": float64(13), "raw_target": "Shared", "candidates": []any{"a/Shared.md", "b/Shared.md"}},
+		"unsafe-path":     {"code": "unsafe-path", "source": "Source.md", "offset": float64(23), "line": float64(1), "column": float64(24), "raw_target": "../bad"},
 	}
 	if len(got.Diagnostics) != len(want) {
 		t.Fatalf("diagnostics = %+v", got.Diagnostics)
@@ -131,5 +131,26 @@ func TestQueryJSONFailures(t *testing.T) {
 			t.Fatalf("format was not validated before root: %s", message)
 		}
 
+	}
+}
+
+func TestSourcePositions(t *testing.T) {
+	dir := fixture(t, map[string]string{"Source.md": "[[X]]\r\n猫😀 ![[X]] [x][id]\r\n[id]: X\r\n"})
+	t.Setenv("MDLINK_FOLLOW_SYMLINKS", "")
+	var out, stderr bytes.Buffer
+	if code := Run([]string{"unresolved", "--root", dir, "--format", "json"}, &out, &stderr); code != 0 || stderr.Len() != 0 {
+		t.Fatalf("%d/%q", code, &stderr)
+	}
+	type position struct{ Offset, Line, Column int }
+	var got struct {
+		Diagnostics []position
+		Results     []struct{ Sources []position }
+	}
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	want := []position{{0, 1, 1}, {15, 2, 4}, {22, 2, 11}}
+	if len(got.Results) != 1 || !reflect.DeepEqual(got.Results[0].Sources, want) || !reflect.DeepEqual(got.Diagnostics, want) {
+		t.Fatal(out.String())
 	}
 }

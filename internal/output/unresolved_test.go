@@ -9,12 +9,12 @@ import (
 )
 
 func TestUnresolvedJSONAndText(t *testing.T) {
-	results := []query.UnresolvedResult{{Target: "Missing", Count: 2, Sources: []query.Occurrence{{Path: "A.md", Offset: 0}, {Path: "A.md", Offset: 12}}}}
+	results := []query.UnresolvedResult{{Target: "Missing", Count: 2, Sources: []query.Occurrence{{Path: "A.md", Offset: 0, Line: 1, Column: 1}, {Path: "A.md", Offset: 12, Line: 1, Column: 13}}}}
 	var out bytes.Buffer
 	if err := UnresolvedJSON(&out, results, nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	want := "{\"schema_version\":1,\"command\":\"unresolved\",\"root\":\".\",\"results\":[{\"target\":\"Missing\",\"count\":2,\"sources\":[{\"path\":\"A.md\",\"offset\":0},{\"path\":\"A.md\",\"offset\":12}]}],\"diagnostics\":[]}\n"
+	want := "{\"schema_version\":1,\"command\":\"unresolved\",\"root\":\".\",\"results\":[{\"target\":\"Missing\",\"count\":2,\"sources\":[{\"path\":\"A.md\",\"offset\":0,\"line\":1,\"column\":1},{\"path\":\"A.md\",\"offset\":12,\"line\":1,\"column\":13}]}],\"diagnostics\":[]}\n"
 	if out.String() != want {
 		t.Fatal(out.String())
 	}
@@ -37,7 +37,7 @@ func TestUnresolvedJSONAndText(t *testing.T) {
 func TestUnresolvedOutputValidatesBeforeWriting(t *testing.T) {
 	for _, invalid := range []string{"bad\rname", "bad\nname", "bad\tname", "bad\xffname"} {
 		for _, where := range []string{"target", "occurrence", "source", "candidate"} {
-			results := []query.UnresolvedResult{{Target: "Good", Count: 1, Sources: []query.Occurrence{{Path: "A.md", Offset: 0}}}}
+			results := []query.UnresolvedResult{{Target: "Good", Count: 1, Sources: []query.Occurrence{{Path: "A.md", Offset: 0, Line: 1, Column: 1}}}}
 			diagnostics := []diagnostic.Diagnostic{{Code: "ambiguous-link", Source: "A.md", Candidates: []string{"B.md"}}}
 			switch where {
 			case "target":

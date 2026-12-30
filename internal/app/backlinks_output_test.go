@@ -31,7 +31,7 @@ func TestBacklinksOutputGolden(t *testing.T) {
 		}
 		var stdout, stderr bytes.Buffer
 		code := Run(append(args, "target.png"), &stdout, &stderr)
-		wantErr := "unresolved-link: \"Unrelated.md\" offset=0 raw_target=\"missing\"\ndiagnostics: 1\n"
+		wantErr := "unresolved-link: \"Unrelated.md\" offset=0 line=1 column=1 raw_target=\"missing\"\ndiagnostics: 1\n"
 		if format == "json" {
 			wantErr = ""
 		}

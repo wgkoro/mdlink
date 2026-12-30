@@ -55,6 +55,7 @@ func backlinksFromSource(catalog *root.Catalog, source root.File, target string)
 	}
 	count := 0
 	var diagnostics []diagnostic.Diagnostic
+	var pos sourcePosition
 	for _, raw := range markdown.Scan(source.LogicalPath, body) {
 		resolved := link.Resolve(catalog, raw)
 		if resolved.Status == link.Resolved {
@@ -62,7 +63,7 @@ func backlinksFromSource(catalog *root.Catalog, source root.File, target string)
 				count++
 			}
 		} else {
-			diagnostics = append(diagnostics, linkDiagnostic(raw, resolved))
+			diagnostics = append(diagnostics, pos.locate(body, linkDiagnostic(raw, resolved)))
 		}
 	}
 	return count, diagnostics

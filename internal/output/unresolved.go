@@ -2,28 +2,28 @@ package output
 
 import (
 	"encoding/json"
-	"errors"
 	"io"
 	"strings"
-	"unicode/utf8"
 
 	"mdlink/internal/diagnostic"
 	"mdlink/internal/query"
 )
 
 func UnresolvedJSON(stdout io.Writer, results []query.UnresolvedResult, diagnostics []diagnostic.Diagnostic, sources []string) error {
-	for _, name := range append(unresolvedPaths(results, diagnostics), sources...) {
-		if !utf8.ValidString(name) {
-			return errors.New("JSON path is not valid UTF-8")
-		}
+	response, err := newUnresolvedResponse(results, diagnostics, sources)
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(stdout).Encode(response)
+}
+
+func newUnresolvedResponse(results []query.UnresolvedResult, diagnostics []diagnostic.Diagnostic, sources []string) (any, error) {
+	if err := validatePaths(append(unresolvedPaths(results, diagnostics), sources...)); err != nil {
+		return nil, err
 	}
 	if results == nil {
 		results = []query.UnresolvedResult{}
 	}
-	if diagnostics == nil {
-		diagnostics = []diagnostic.Diagnostic{}
-	}
-	sortDiagnostics(diagnostics)
 	response := struct {
 		SchemaVersion int                      `json:"schema_version"`
 		Command       string                   `json:"command"`
@@ -31,11 +31,11 @@ func UnresolvedJSON(stdout io.Writer, results []query.UnresolvedResult, diagnost
 		Sources       *[]string                `json:"sources,omitempty"`
 		Results       []query.UnresolvedResult `json:"results"`
 		Diagnostics   []diagnostic.Diagnostic  `json:"diagnostics"`
-	}{SchemaVersion: 1, Command: "unresolved", Root: ".", Results: results, Diagnostics: diagnostics}
+	}{SchemaVersion: 1, Command: "unresolved", Root: ".", Results: results, Diagnostics: sortedDiagnostics(diagnostics)}
 	if sources != nil {
 		response.Sources = &sources
 	}
-	return json.NewEncoder(stdout).Encode(response)
+	return response, nil
 }
 
 func UnresolvedText(stdout io.Writer, results []query.UnresolvedResult, diagnostics []diagnostic.Diagnostic, counts bool) error {

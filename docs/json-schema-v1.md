@@ -21,6 +21,10 @@ The query commands with `--format json` write one JSON object followed by a newl
 
 This is the output contract, not a machine-readable JSON Schema file. For command options, see the [CLI reference](usage.md).
 
+## batch
+
+`batch` returns one object with `schema_version: 1`, `command: "batch"`, `root: "."`, and a `queries` array. For each distinct selected path in `(NFC(path), original path)` order, the array contains the complete `outgoing` response followed by the complete `backlinks` response. The last element is one `unresolved` response with the selected `sources`. Each element follows the single-query contracts below, including empty arrays, diagnostics and counts. Only the final query applies `--check-fragments`. See [batch options and exit codes](usage.md#query-several-edited-files).
+
 <a id="outgoing-and-backlinks-required-fields"></a>
 
 ## outgoing and backlinks
@@ -56,11 +60,15 @@ Required top-level fields are `schema_version: 1`, `command: "unresolved"`, `roo
       "sources": [
         {
           "path": "notes/a.md",
-          "offset": 0
+          "offset": 0,
+          "line": 1,
+          "column": 1
         },
         {
           "path": "notes/b.md",
-          "offset": 0
+          "offset": 0,
+          "line": 1,
+          "column": 1
         }
       ]
     }
@@ -70,12 +78,16 @@ Required top-level fields are `schema_version: 1`, `command: "unresolved"`, `roo
       "code": "unresolved-link",
       "source": "notes/a.md",
       "offset": 0,
+      "line": 1,
+      "column": 1,
       "raw_target": "Missing"
     },
     {
       "code": "unresolved-link",
       "source": "notes/b.md",
       "offset": 0,
+      "line": 1,
+      "column": 1,
       "raw_target": "Missing"
     }
   ]
@@ -87,7 +99,7 @@ Required top-level fields are `schema_version: 1`, `command: "unresolved"`, `roo
 | --- | --- | --- |
 | `target` | string | The diagnostic's `raw_target`, not a resolved logical path |
 | `count` | integer | At least 1; equals the length of `sources` |
-| `sources` | array | One entry per occurrence, each with `path` (source logical path string) and `offset` (zero-based byte offset integer) |
+| `sources` | array | One entry per occurrence, each with `path` (source logical path string) and the same `offset`, `line`, and `column` as the corresponding diagnostic |
 
 Grouping uses exact `raw_target` equality and retains duplicate occurrences within one source. The scanner removes aliases and subpaths; grouping does not additionally decode, expand paths or extensions, change case, or normalize Unicode. Identical relative text from different directories can form one result without referring to the same missing file.
 
@@ -102,15 +114,19 @@ When `--source` or `--sources0-from` is used, the optional top-level `sources` f
 | `code` | string | Required; diagnostic category |
 | `source` | string | Required; source or traversal problem's logical path |
 | `phase` | string | Present on all diagnostics when source selection or fragment checking is enabled. Values: `catalog` for traversal, `source` for source reading/scanning/resolution, `fragment` for fragment checks; otherwise omitted |
+| `line` | integer | One-based source line for a link. LF starts a new line, including in CRLF. |
+| `column` | integer | One-based Unicode code point position on that line. Tabs count as one code point. |
 | `offset` | integer | Link-derived diagnostics only; zero-based byte offset in the original source, including zero |
 | `raw_target` | string | Link-derived diagnostics only; target extracted by the scanner, including an empty string |
 | `candidates` | string array | Ambiguous file links only; all candidate logical paths in stable path order |
 | `raw_link` | string | Fragment diagnostics only; complete link syntax at the use site |
 | `fragment` | string | Fragment diagnostics only; original fragment including `#` |
 | `target` | string | Fragment diagnostics only; resolved logical target path |
+| `target_syntax` | string | First blocking construct for `target-syntax` only. Values include `raw-html`, `escape`, `ampersand`, `wikilink`, `autolink`, `unsupported-inline`, `unclosed-frontmatter`, and `comment-overlap`. |
+| `target_line` | integer | One-based line in the target for that construct. Falls back to the start of the heading when the inline position is unavailable. A different heading can prevent checking the requested heading. |
 | `reason` | string | `unsupported-fragment`: `syntax`, `target-format`, or `target-syntax`; `unverifiable-fragment`: reader code or `invalid-encoding`; omitted for missing/ambiguous fragments |
 
-Offsets count bytes, not characters. Embeds and images point to `!`; reference links point to `[` at the use site. `raw_target` excludes aliases and subpaths and is not the complete link syntax. Reference targets and fragments come from their definitions, while `raw_link` is the usage, such as `[text][id]`. Traversal and source-read diagnostics have no `offset` or `raw_target`.
+Offsets count bytes, not characters. Embeds and images point to `!`; reference links point to `[` at the use site. `raw_target` excludes aliases and subpaths and is not the complete link syntax. Reference targets and fragments come from their definitions, while `raw_link` is the usage, such as `[text][id]`. Traversal and source-read diagnostics have no `offset`, `line`, `column`, or `raw_target`.
 
 | Code | Meaning |
 | --- | --- |
@@ -142,6 +158,8 @@ With `--check-fragments`, a resolved file's result and count are preserved even 
   "code": "missing-fragment",
   "source": "Source.md",
   "offset": 0,
+  "line": 1,
+  "column": 1,
   "raw_target": "Target",
   "raw_link": "[[Target#Absent|label]]",
   "fragment": "#Absent",

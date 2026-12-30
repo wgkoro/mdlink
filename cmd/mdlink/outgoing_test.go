@@ -37,7 +37,7 @@ func TestOutgoingMarkdownContract(t *testing.T) {
 		strictCode                                   int
 	}{
 		{"mixed", "a/Source.md", "Note.md\na/Local.md\nasset.png\n", "4\tNote.md\n2\ta/Local.md\n1\tasset.png\n", `{"schema_version":1,"command":"outgoing","root":".","target":"a/Source.md","results":[{"path":"Note.md","count":4},{"path":"a/Local.md","count":2},{"path":"asset.png","count":1}],"diagnostics":[]}`, "", 0},
-		{"unsafe", "a/Unsafe.md", "Note.md\n", "1\tNote.md\n", `{"schema_version":1,"command":"outgoing","root":".","target":"a/Unsafe.md","results":[{"path":"Note.md","count":1}],"diagnostics":[{"code":"unsafe-path","source":"a/Unsafe.md","offset":0,"raw_target":"..%2F..%2FNote.md"}]}`, "unsafe-path: \"a/Unsafe.md\" offset=0 raw_target=\"..%2F..%2FNote.md\"\ndiagnostics: 1\n", 3},
+		{"unsafe", "a/Unsafe.md", "Note.md\n", "1\tNote.md\n", `{"schema_version":1,"command":"outgoing","root":".","target":"a/Unsafe.md","results":[{"path":"Note.md","count":1}],"diagnostics":[{"code":"unsafe-path","source":"a/Unsafe.md","offset":0,"line":1,"column":1,"raw_target":"..%2F..%2FNote.md"}]}`, "unsafe-path: \"a/Unsafe.md\" offset=0 line=1 column=1 raw_target=\"..%2F..%2FNote.md\"\ndiagnostics: 1\n", 3},
 	} {
 		for _, format := range []string{"text", "counts", "json"} {
 			for _, strict := range []bool{false, true} {

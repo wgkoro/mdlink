@@ -64,6 +64,9 @@ func Diagnostics(stderr io.Writer, items []diagnostic.Diagnostic) error {
 		if item.Offset != nil {
 			line += fmt.Sprintf(" offset=%d", *item.Offset)
 		}
+		if item.Line != 0 {
+			line += fmt.Sprintf(" line=%d column=%d", item.Line, item.Column)
+		}
 		if item.RawTarget != nil {
 			line += fmt.Sprintf(" raw_target=%q", *item.RawTarget)
 		}
@@ -71,6 +74,9 @@ func Diagnostics(stderr io.Writer, items []diagnostic.Diagnostic) error {
 			if field.value != "" {
 				line += fmt.Sprintf(" %s=%q", field.name, field.value)
 			}
+		}
+		if item.TargetSyntax != "" {
+			line += fmt.Sprintf(" target_syntax=%q target_line=%d", item.TargetSyntax, item.TargetLine)
 		}
 		if len(item.Candidates) > 0 {
 			line += fmt.Sprintf(" candidates=%q", item.Candidates)

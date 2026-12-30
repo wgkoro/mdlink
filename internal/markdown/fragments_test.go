@@ -170,3 +170,24 @@ func TestFragmentCommentsWithoutLinkBrackets(t *testing.T) {
 		}
 	}
 }
+
+func TestFirstUnsupportedSyntax(t *testing.T) {
+	for _, tc := range []struct {
+		body, syntax string
+		line         int
+	}{
+		{"\ufeff---\r\n# Hidden", "unclosed-frontmatter", 1},
+		{"\n%%\n~~~\n%%\n# Real\n", "comment-overlap", 2},
+		{"\ufeff# Good\r\n# <em>Alpha</em>\r\n# &amp;\r\n", "raw-html", 2},
+		{"# \\*Alpha\\*\n", "escape", 1},
+		{"# &amp;\n", "ampersand", 1},
+		{"# [[Alpha]]\n", "wikilink", 1},
+		{"# <https://example.com>\n", "autolink", 1},
+		{"First\nsecond <em>text</em>\n=====\n", "raw-html", 2},
+	} {
+		index := BuildFragments([]byte(tc.body))
+		if index.Syntax != tc.syntax || index.Line != tc.line {
+			t.Errorf("%q: got %q at %d", tc.body, index.Syntax, index.Line)
+		}
+	}
+}
