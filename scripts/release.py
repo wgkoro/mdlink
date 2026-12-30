@@ -99,6 +99,11 @@ def verify_build(go, binary, target, env, cwd):
     return expected
 
 
+def first_line(offset):
+    # All link fixtures below are single-line ASCII at the reported positions.
+    return {"offset": offset, "line": 1, "column": offset + 1}
+
+
 def accept_host(binary, commit, date):
     def invoke(*args, expected_code=0):
         child = os.environ.copy()
@@ -135,9 +140,9 @@ def accept_host(binary, commit, date):
             raise ValueError("unexpected empty unresolved JSON")
         (root / "Check.md").write_text("[[Missing]] [[Missing#Heading|label]]\n")
         expected["results"] = [{"target": "Missing", "count": 2, "sources": [
-            {"path": "Check.md", "offset": offset} for offset in (0, 12)]}]
+            {"path": "Check.md", **first_line(offset)} for offset in (0, 12)]}]
         expected["diagnostics"] = [{"code": "unresolved-link", "source": "Check.md",
-                                    "offset": offset, "raw_target": "Missing"} for offset in (0, 12)]
+                                    **first_line(offset), "raw_target": "Missing"} for offset in (0, 12)]
         for options, code in (((), 0), (("--strict",), 3)):
             if json.loads(invoke("unresolved", "--root", directory, "--format", "json", *options, expected_code=code)) != expected:
                 raise ValueError("unexpected unresolved JSON")
@@ -163,7 +168,7 @@ def accept_backlinks_order(invoke):
         expected = {"schema_version": 1, "command": "backlinks", "root": ".", "target": "Target.md",
             "results": [{"path": path, "count": 2} for path in paths],
             "diagnostics": [{"code": "unresolved-link", "source": path,
-                             "offset": source.index("[[" + missing + "]]"), "raw_target": missing}
+                             **first_line(source.index("[[" + missing + "]]")), "raw_target": missing}
                             for path in paths for missing in ("MissingA", "MissingB")]}
         for options, code in (((), 0), (("--strict",), 3)):
             actual = json.loads(invoke("backlinks", "--root", directory, "--format", "json", *options,
@@ -182,9 +187,9 @@ def accept_mdlinkignore(invoke):
         (root / "archive" / "Noise.md").write_text("[[NoiseMissing]]\n")
         missing = [("Hidden", 0), ("archive/Noise", 11)]
         expected = {"schema_version": 1, "command": "unresolved", "root": ".",
-            "results": [{"target": target, "count": 1, "sources": [{"path": "Source.md", "offset": offset}]}
+            "results": [{"target": target, "count": 1, "sources": [{"path": "Source.md", **first_line(offset)}]}
                         for target, offset in missing],
-            "diagnostics": [{"code": "unresolved-link", "source": "Source.md", "offset": offset,
+            "diagnostics": [{"code": "unresolved-link", "source": "Source.md", **first_line(offset),
                              "raw_target": target} for target, offset in missing]}
         for options in ((), ("--no-gitignore",)):
             for strict, code in (((), 0), (("--strict",), 3)):
@@ -217,9 +222,9 @@ def accept_gitignore(invoke):
         )
         for options, missing in cases:
             expected = {"schema_version": 1, "command": "unresolved", "root": ".",
-                "results": [{"target": target, "count": 1, "sources": [{"path": path, "offset": offset}]}
+                "results": [{"target": target, "count": 1, "sources": [{"path": path, **first_line(offset)}]}
                             for target, path, offset in missing],
-                "diagnostics": [{"code": "unresolved-link", "source": path, "offset": offset,
+                "diagnostics": [{"code": "unresolved-link", "source": path, **first_line(offset),
                                  "raw_target": target} for target, path, offset in missing]}
             actual = json.loads(invoke("unresolved", "--root", directory, "--format", "json", *options))
             if actual != expected:
@@ -234,8 +239,8 @@ def accept_link_features(invoke):
         (root / "Noise.md").write_text("[[NoiseMissing]]\n")
         base = {"schema_version": 1, "command": "unresolved", "root": "."}
         expected = base | {"sources": ["Source.md"], "results": [{"target": "ScopedMissing", "count": 1,
-            "sources": [{"path": "Source.md", "offset": 11}]}], "diagnostics": [{"code": "unresolved-link",
-            "source": "Source.md", "offset": 11, "raw_target": "ScopedMissing", "phase": "source"}]}
+            "sources": [{"path": "Source.md", **first_line(11)}]}], "diagnostics": [{"code": "unresolved-link",
+            "source": "Source.md", **first_line(11), "raw_target": "ScopedMissing", "phase": "source"}]}
         sources = root / "sources0"
         sources.write_bytes(b"Source.md\0Source.md\0")
         for selection in (("--source", "Source.md"), ("--sources0-from", str(sources))):
@@ -254,7 +259,7 @@ def accept_link_features(invoke):
                     "results": [{"path": "Target.md", "count": 3}], "diagnostics": []}
         if json.loads(invoke("outgoing", "--root", directory, "--format", "json", "Frag")) != outgoing:
             raise ValueError("unexpected fragment-off JSON")
-        fragment = {"code": "missing-fragment", "phase": "fragment", "source": "Frag.md", "offset": 17,
+        fragment = {"code": "missing-fragment", "phase": "fragment", "source": "Frag.md", **first_line(17),
                     "raw_target": "Target", "raw_link": "[[Target#Absent|label]]", "fragment": "#Absent",
                     "target": "Target.md"}
         outgoing["diagnostics"] = [fragment]

@@ -38,18 +38,19 @@ func outgoing(catalog *root.Catalog, source root.File, checkFragments bool, read
 		scan = markdown.ScanWithRaw
 	}
 	checker := fragmentChecker{source: source, body: body, read: read}
+	var pos sourcePosition
 	for _, raw := range scan(source.LogicalPath, body) {
 		result := link.Resolve(catalog, raw)
 		if result.Status == link.Resolved {
 			counts[result.Target.LogicalPath]++
 			if checkFragments {
 				if item := checker.check(raw, *result.Target); item != nil {
-					diagnostics = append(diagnostics, *item)
+					diagnostics = append(diagnostics, pos.locate(body, *item))
 				}
 			}
 			continue
 		}
-		diagnostics = append(diagnostics, linkDiagnostic(raw, result))
+		diagnostics = append(diagnostics, pos.locate(body, linkDiagnostic(raw, result)))
 	}
 	results := make([]Result, 0, len(counts))
 	for name, count := range counts {

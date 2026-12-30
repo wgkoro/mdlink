@@ -14,6 +14,8 @@ import (
 type Occurrence struct {
 	Path   string `json:"path"`
 	Offset int    `json:"offset"`
+	Line   int    `json:"line"`
+	Column int    `json:"column"`
 }
 
 type UnresolvedResult struct {
@@ -47,19 +49,21 @@ func unresolved(catalog *root.Catalog, sources []*root.File, checkFragments bool
 			scan = markdown.ScanWithRaw
 		}
 		checker := fragmentChecker{source: *source, body: body, read: read}
+		var pos sourcePosition
 		for _, raw := range scan(source.LogicalPath, body) {
 			resolved := link.Resolve(catalog, raw)
 			if resolved.Status == link.Resolved {
 				if checkFragments {
 					if item := checker.check(raw, *resolved.Target); item != nil {
-						diagnostics = append(diagnostics, *item)
+						diagnostics = append(diagnostics, pos.locate(body, *item))
 					}
 				}
 				continue
 			}
-			diagnostics = append(diagnostics, linkDiagnostic(raw, resolved))
+			item := pos.locate(body, linkDiagnostic(raw, resolved))
+			diagnostics = append(diagnostics, item)
 			if resolved.Status == link.Unresolved {
-				occurrences[raw.RawTarget] = append(occurrences[raw.RawTarget], Occurrence{Path: source.LogicalPath, Offset: raw.Offset})
+				occurrences[raw.RawTarget] = append(occurrences[raw.RawTarget], Occurrence{Path: source.LogicalPath, Offset: raw.Offset, Line: item.Line, Column: item.Column})
 			}
 		}
 	}

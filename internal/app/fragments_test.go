@@ -29,7 +29,7 @@ func TestFragmentCLI(t *testing.T) {
 		if code != 3 || json.Unmarshal(out.Bytes(), &value) != nil || len(value.Diagnostics) != 2 || errOut.Len() != 0 {
 			t.Fatal(code, out.String(), errOut.String())
 		}
-		if value.Diagnostics[0].Code != "missing-fragment" || value.Diagnostics[0].Phase != "fragment" || value.Diagnostics[0].RawLink != "![[Target#Absent|表示]]" || *value.Diagnostics[0].Offset != len("日本 ") {
+		if value.Diagnostics[0].Code != "missing-fragment" || value.Diagnostics[0].Phase != "fragment" || value.Diagnostics[0].RawLink != "![[Target#Absent|表示]]" || *value.Diagnostics[0].Offset != len("日本 ") || value.Diagnostics[0].Line != 1 || value.Diagnostics[0].Column != 4 {
 			t.Fatal(value.Diagnostics)
 		}
 		if command == "outgoing" && (len(value.Results) != 1 || value.Results[0].Path != "Target.md" || value.Results[0].Count != 2) {

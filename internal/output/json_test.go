@@ -17,7 +17,7 @@ func TestJSONGolden(t *testing.T) {
 	offset, raw := 0, "missing"
 	var stdout bytes.Buffer
 	err = JSON(&stdout, "outgoing", "Source.md", []query.Result{{Path: "A.md", Count: 2}}, []diagnostic.Diagnostic{
-		{Code: "unresolved-link", Source: "Source.md", Offset: &offset, RawTarget: &raw},
+		{Code: "unresolved-link", Source: "Source.md", Offset: &offset, Line: 1, Column: 1, RawTarget: &raw},
 		{Code: "skipped-symlink", Source: "alias"},
 	})
 	if err != nil || stdout.String() != string(want) {

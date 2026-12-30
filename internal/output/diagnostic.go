@@ -64,6 +64,9 @@ func Diagnostics(stderr io.Writer, items []diagnostic.Diagnostic) error {
 		if item.Offset != nil {
 			line += fmt.Sprintf(" offset=%d", *item.Offset)
 		}
+		if item.Line != 0 {
+			line += fmt.Sprintf(" line=%d column=%d", item.Line, item.Column)
+		}
 		if item.RawTarget != nil {
 			line += fmt.Sprintf(" raw_target=%q", *item.RawTarget)
 		}
