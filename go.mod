@@ -3,7 +3,7 @@ module mdlink
 go 1.27.1
 
 require (
-	github.com/bmatcuk/doublestar/v4 v4.10.7
+	github.com/bmatcuk/doublestar/v4 v4.10.9
 	github.com/yuin/goldmark v1.8.8
 	golang.org/x/text v0.45.0
 )
